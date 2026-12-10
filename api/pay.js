@@ -8,7 +8,7 @@ export default async function handler(req,res){
  try{
  const e=process.env,m=e.PAYHERE_MERCHANT_ID,s=e.PAYHERE_SECRET,u=e.SITE_URL?.replace(/\/$/,'')
  if(!m||!s||!u?.startsWith('https://'))return res.status(503).json({error:'Configure PayHere sandbox credentials and SITE_URL in Vercel.'})
- const db=createClient(e.VITE_SUPABASE_URL,e.SUPABASE_SERVICE_ROLE_KEY),b=typeof req.body==='string'?Object.fromEntries(new URLSearchParams(req.body)):req.body
+ const db=createClient(e.VITE_SUPABASE_URL,e.SUPABASE_SERVICE_ROLE_KEY.trim()),b=typeof req.body==='string'?Object.fromEntries(new URLSearchParams(req.body)):req.body
  if(req.query.notify==='1'){
  const {order_id:id,payhere_amount:a,status_code:c}=b
  const sig=md(m+id+a+'LKR'+c+md(s))
@@ -21,9 +21,18 @@ export default async function handler(req,res){
  }
  return res.status(200).end()
  }
- const {data:{user}}=await db.auth.getUser(req.headers.authorization?.slice(7))
+ const token=req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1]
+ if(!token)return res.status(401).json({error:'Please sign in again.'})
+ const auth=createClient(e.VITE_SUPABASE_URL.trim(),e.VITE_SUPABASE_PUBLISHABLE_KEY.trim(),{auth:{persistSession:false,autoRefreshToken:false}})
+ const {data:{user},error:authError}=await auth.auth.getUser(token)
+ if(authError){
+   if(/api key/i.test(authError.message))return res.status(503).json({error:'Check the Supabase project URL and publishable key in Vercel.'})
+   if([400,401,403].includes(authError.status))return res.status(401).json({error:'Session invalid. Sign out and sign back in.'})
+   return res.status(503).json({error:'Authentication unavailable. Please retry shortly.'})
+ }
  if(!user?.email_confirmed_at)return res.status(401).json({error:'Sign in with a verified email.'})
- const {data:stock}=await db.from('villa_stock').select()
+ const {data:stock,error:stockError}=await db.from('villa_stock').select()
+ if(stockError)return res.status(503).json({error:'Inventory unavailable. Check the server key and villa_stock table.'})
  const q=quote(b.cart,stock),id='ph_'+randomUUID(),amount=(q.amount/100).toFixed(2)
  if(q.amount!==b.amount)throw Error()
  const {error}=await db.from('villa_sales').insert({...q,id,owner:user.id})
