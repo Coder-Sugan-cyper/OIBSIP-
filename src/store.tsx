@@ -15,7 +15,7 @@ export function Summary({cart,clear}:{cart:any[],clear:()=>void}){
  async function pay(formData:FormData){
  B(true);M('')
  try{
- const fields=await api({cart,amount:total*100,delivery:{...Object.fromEntries(formData),method}})
+ const fields=await api({cart,amount:total*100,delivery:{first:formData.get('first'),last:formData.get('last'),phone:formData.get('phone'),city:formData.get('city'),address:formData.get('address'),method}})
  if(fields.cod){clear();M('Demo order received. Cash due on delivery. Reference '+fields.id);B(false);return}
  const form=document.createElement('form')
  form.method='POST';form.action='https://sandbox.payhere.lk/pay/checkout'
