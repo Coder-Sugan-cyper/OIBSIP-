@@ -1,10 +1,7 @@
-# PizzaVilla sandbox deployment
-Open this directory in VS Code. Use npm ci and npm run build. Vite alone cannot serve api/pay. Use Vercel for the full test.
-1. In the intended Supabase project run setup.sql once. Enable email auth and set Auth Site URL to https://pizzavilla-sugan-omega.vercel.app
-2. In your existing Vercel project use the Git branch containing these files at its root. Choose Vite, npm run build, dist. Set Production environment variables VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, PAYHERE_MERCHANT_ID, PAYHERE_SECRET (sandbox website merchant secret), SITE_URL (same HTTPS address without trailing slash). Keep secrets server-only. Register the domain in PayHere sandbox. Deploy again.
-3. Register and confirm your account. Copy your verified user UUID from Authentication. Run in SQL Editor after replacing UUID:
-    update auth.users set raw_app_meta_data=coalesce(raw_app_meta_data,'{}'::jsonb)||'{"pizza_role":"admin"}'::jsonb where id='UUID';
-Sign out and back in. Check /admin with both roles. Dashboard is read-only.
-4. Test a standard pizza, enter fictitious checkout details and city, click Test PayHere. Check /orders after callback. Test cancellation too. The preview controls and tracking remain simulated. Never use real card data. Keep prices synchronized in api/pay.js. Review demo privacy copy before inviting users. Supabase stores account and order data and checkout details go to PayHere.
-5. In Google Search Console add the HTTPS URL prefix property. Download its verification HTML file into public unchanged, redeploy and click Verify. Submit sitemap.xml. Inspect home and menu, test HTTP redirect, mobile layout and PageSpeed. Update domain in seo.mjs and src/account.tsx if changed.
-6. Earn relevant links. Publish a portfolio case study linking to the builder. Add a live demo link to GitHub. Share the implementation on LinkedIn. Pitch the case study to your university computing club and internship showcase. Track referring pages and clicks monthly. Avoid restaurant listings for this demo.
+# PizzaVilla PayHere sandbox
+Confirm the gateway substitution with your internship supervisor. This build uses LKR, placeholder billing details and the signed-in email. Use a test account only.
+The current Supabase project already has inventory.sql and demo.sql. Do not rerun. Keep VITE_ENABLE_PAYHERE unset (obsolete legacy switch).
+Register an eligible domain you control in PayHere sandbox. The original Vercel subdomain was rejected. Ask PayHere support about student sandbox registration before buying a domain.
+In Vercel set SITE_URL to the approved HTTPS origin, PAYHERE_MERCHANT_ID, PAYHERE_SECRET (domain-specific sandbox merchant secret), SUPABASE_SERVICE_ROLE_KEY, VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. Never prefix secrets with VITE_. For scheduled alerts retain CRON_SECRET, RESEND_API_KEY, ALERT_FROM and ADMIN_EMAIL.
+Update the canonical origin in seo.mjs and src/account.tsx if changing domain. Update Supabase Site URL and allow /login and /reset redirects. Deploy the folder root with npm run build and dist. Use vercel dev for local functions. PayHere must reach the public production callback /api/pay?notify=1.
+Test cancellation first. Then complete a sandbox payment and check /orders and /admin/login. Only validated success callbacks confirm orders and deduct stock. Unsuccessful attempts remain pending. The cart is retained. Chargebacks and stock conflicts require manual reconciliation. No production payments.

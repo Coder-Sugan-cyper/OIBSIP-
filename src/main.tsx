@@ -1,4 +1,4 @@
-import {Meta,Account,Pay} from './account';import React, { useEffect, useState, useRef } from "react";
+import {Summary} from './store';import {Gate} from './account';import {Checkout} from './demo';import {Meta,Account,Pay} from './account';import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import {
@@ -258,10 +258,10 @@ function App() {
             {count > 0 && <span className="pv-count">{count}</span>}
           </button>
         </div>
-      <Link aria-label="Account" to="/login">Account</Link></header>
+      <Link aria-label="Account" to="/login" className="profileBtn" title="My profile"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg></Link></header>
       <FloatingIngredients />
       <main>
-        <Meta/><React.Suspense fallback={<p>Loading pizza builder…</p>}><Routes><Route path="/admin" element={<Account admin/>}/>
+        <Meta/><React.Suspense fallback={<p>Loading pizza builder…</p>}><Routes><Route path="/admin/login" element={<Gate mode="admin"/>}/><Route path="/forgot" element={<Gate mode="forgot"/>}/><Route path="/reset" element={<Gate mode="reset"/>}/><Route path="/admin" element={<Account admin/>}/>
           <Route path="/" element={<Home t={t} add={add} />} />
           <Route path="/menu" element={<Menu add={add} />} />
           <Route path="/menu/:id" element={<PizzaDetail add={add} />} />
@@ -271,10 +271,10 @@ function App() {
             path="/cart"
             element={<Cart cart={cart} change={change} remove={remove} />}
           />
-          <Route path="/checkout" element={<Checkout cart={cart} />} />
+          <Route path="/checkout" element={<Summary cart={cart} clear={()=>C([])} />} />
           <Route path="/orders" element={<Account />} />
-          <Route path="/track" element={<Track />} />
-          <Route path="/login" element={<Account />} />
+          <Route path="/track" element={<Account />} />
+          <Route path="/signup" element={<Account/>}/><Route path="/login" element={<Account />} />
           <Route path="/privacy" element={<Policy type="privacy" />} />
           <Route path="/terms" element={<Policy type="terms" />} />
           <Route path="/refund" element={<Policy type="refund" />} />
@@ -1097,250 +1097,6 @@ function CartRow({
     </div>
   );
 }
-function Checkout({ cart }: { cart: Item[] }) {
-  const [method, M] = useState("cod"),
-    [confirmed, F] = useState(false),
-    [checkoutError, setCheckoutError] = useState(""),
-    [details, D] = useState({
-      name: "",
-      phone: "",
-      address: "",
-      instructions: "",
-    });
-  const total = cart.reduce((s, x) => s + x.price * x.qty, 0) + 250;
-  return (
-    <section className="page checkout-page">
-      <span className="eyebrow">FINAL STEP</span>
-      <h1>
-        Secure <em>Checkout.</em>
-      </h1>
-      <div className="checkout-grid">
-        <div className="stack">
-          <div className="panel">
-            <h2>Delivery details</h2>
-            {[
-              ["name", "Full name"],
-              ["phone", "Phone number"],
-              ["address", "Delivery address"],
-              ["instructions", "Delivery instructions (optional)"],
-            ].map(([key, placeholder]) => (
-              <input
-                key={key}
-                aria-label={placeholder}
-                placeholder={placeholder}
-                value={details[key as keyof typeof details]}
-                onChange={(e) => D({ ...details, [key]: e.target.value })}
-              />
-            ))}
-          </div>
-          <div className="panel">
-            <h2>Payment method</h2>
-            <label className="payment">
-              <input
-                type="radio"
-                checked={method === "cod"}
-                onChange={() => M("cod")}
-              />{" "}
-              Cash on delivery
-            </label>
-            <label className="payment">
-              <input
-                type="radio"
-                checked={method === "payhere"}
-                onChange={() => M("payhere")}
-              />{" "}
-              PayHere Sandbox (coming in backend phase)
-            </label>
-          </div>
-          <div className="panel">
-            <h2>Promos & rewards</h2>
-            <details>
-              <summary>Have a promo code?</summary>
-              <p>
-                Promotion validation will be available after backend
-                integration.
-              </p>
-              <input placeholder="Promo code" />
-            </details>
-          </div>
-        </div>
-        <aside className="panel">
-          <h2>Checkout summary</h2>
-          {cart.map((item) => (
-            <div className="line" key={item.id}>
-              <span>
-                {item.qty} × {item.name}
-              </span>
-              <strong>LKR {(item.qty * item.price).toLocaleString()}</strong>
-            </div>
-          ))}
-          <div className="line">
-            <span>Delivery</span>
-            <strong>LKR 250</strong>
-          </div>
-          <div className="line total">
-            <span>Total</span>
-            <strong>LKR {total.toLocaleString()}</strong>
-          </div>
-          <button
-            type="button"
-            className="slide-confirm pv-confirm-order"
-            onClick={() => {
-              if (!cart.length) {
-                setCheckoutError(
-                  "Your cart is empty. Add a pizza before confirming.",
-                );
-                return;
-              }
-              if (
-                !details.name.trim() ||
-                !details.phone.trim() ||
-                !details.address.trim()
-              ) {
-                setCheckoutError(
-                  "Please enter your name, phone number and delivery address.",
-                );
-                return;
-              }
-              if (method !== "cod") {
-                setCheckoutError(
-                  "PayHere is not active in this demo. Select Cash on delivery to confirm a demo order.",
-                );
-                return;
-              }
-              setCheckoutError("");
-              F(true);
-            }}
-            disabled={confirmed}
-          >
-            <span>✓</span>{" "}
-            {confirmed ? "Demo order confirmed" : "Confirm demo order"}
-          </button>
-          {checkoutError && (
-            <p className="pv-checkout-error" role="alert">
-              {checkoutError}
-            </p>
-          )}
-          {confirmed && (
-            <p className="success">
-              Demo order confirmed locally. No real order was submitted.
-            </p>
-          )}
-          <small>
-            <Pay cart={cart} details={details}/> Original controls above are a local
-            preview.
-          </small>
-        </aside>
-      </div>
-    </section>
-  );
-}
-function Orders() {
-  const [tab, T] = useState("All");
-  return (
-    <section className="page">
-      <span className="eyebrow">YOUR ACCOUNT</span>
-      <h1>
-        My <em>Orders.</em>
-      </h1>
-      <div className="liquid-tabs">
-        {["All", "Ongoing", "Completed", "Cancelled"].map((x) => (
-          <button
-            key={x}
-            className={tab === x ? "active" : ""}
-            onClick={() => T(x)}
-          >
-            {x}
-          </button>
-        ))}
-      </div>
-      <div className="panel empty">
-        <h2>No {tab.toLowerCase()} orders yet</h2>
-        <p>
-          Order history will appear here after authentication and backend
-          integration.
-        </p>
-        <Link to="/menu" className="primary">
-          Browse pizzas →
-        </Link>
-      </div>
-    </section>
-  );
-}
-function Track() {
-  return (
-    <section className="page">
-      <span className="eyebrow">STAY IN THE LOOP</span>
-      <h1>
-        Track your <em>Order.</em>
-      </h1>
-      <div className="panel track">
-        <h2>Order tracking preview</h2>
-        <div className="timeline">
-          {[
-            "Order Received",
-            "In Kitchen",
-            "Sent to Delivery",
-            "Delivered",
-          ].map((x, i) => (
-            <div key={x}>
-              <span className={i === 0 ? "done" : ""}>
-                {i === 0 ? "✓" : i + 1}
-              </span>
-              <p>{x}</p>
-            </div>
-          ))}
-        </div>
-        <p>
-          Real-time status updates will be connected to the backend. No live
-          courier location is available.
-        </p>
-      </div>
-    </section>
-  );
-}
-function Login() {
-  return (
-    <section className="page">
-      <div className="auth">
-        <Pic i={6} alt="Freshly baked pizza" />
-        <div className="panel">
-          <img src="/brand.svg" alt="PizzaVilla" />
-          <h1>
-            Welcome <em>back.</em>
-          </h1>
-          <p>
-            Customer login will be enabled when JWT authentication is
-            integrated.
-          </p>
-          <form onSubmit={(e) => e.preventDefault()}>
-            <label>
-              Email address
-              <input
-                placeholder="you@example.com"
-                type="email"
-                required
-                autoComplete="email"
-              />
-            </label>
-            <label>
-              Password
-              <input
-                placeholder="Password"
-                type="password"
-                required
-                autoComplete="current-password"
-              />
-            </label>
-            <button className="primary" disabled>
-              Login – coming soon
-            </button>
-          </form>
-        </div>
-      </div>
-    </section>
-  );
-}
 function Contact() {
   const [ready, R] = useState(false);
   const [name, N] = useState(""),
@@ -1561,6 +1317,10 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </BrowserRouter>,
 );
+
+
+
+
 
 
 
