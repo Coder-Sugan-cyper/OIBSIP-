@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node seo.mjs && tsc --noEmit && vite build && node seo.mjs finish",
     "preview": "vite preview"
   },
   "dependencies": {

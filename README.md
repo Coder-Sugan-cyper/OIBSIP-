@@ -1,34 +1,10 @@
-# PizzaVilla — OIBSIP Web Development Level 3
-
-## Overview
-PizzaVilla is a React + TypeScript + Vite pizza-ordering **frontend prototype** with a responsive menu, custom 3D pizza builder, cart, checkout demonstration, and floating ingredient visuals.
-
-## Run locally
-1. Install Node.js (LTS).
-2. Open this project folder in VS Code.
-3. Run `npm install` followed by `npm run dev`.
-4. Open the local URL shown in the terminal (normally http://localhost:5173).
-5. To check a production build, run `npm run build`.
-
-## Project structure
-- `src/main.tsx` — React application and routes
-- `src/style.css` — application styles
-- `public/` — images and other static assets
-- `index.html` — application entry point
-- `package.json` / `package-lock.json` — dependencies
-- `screenshots/` — add screenshots of tested application screens
-
-## Implemented in this submitted source
-- Pizza menu, product details, cart and demonstration checkout
-- Interactive custom pizza builder with Three.js
-- Light/dark interface and floating ingredient visuals
-- Frontend demonstration pages for ordering and tracking
-
-## Not yet implemented / limitations
-This submission is **not yet a complete full-stack system**. Supabase email-verification registration, JWT-protected customer/admin access, persistent inventory, automatic ingredient stock deduction, admin low-stock email scheduling, live order tracking, and verified PayHere Sandbox payments have **not been established as working in this source**. Do not represent the demo checkout as a real payment or fulfilled order. Some product images may require an internet connection.
-
-## Screenshots / output evidence
-Add your own screenshots to `screenshots/` after running and testing: `01-home.png`, `02-menu.png`, `03-pizza-builder.png`, `04-cart.png`, `05-checkout.png`. Add screenshots of authentication, admin, inventory, and tracking only after those features are actually implemented and verified.
-
-## Submission notes
-The archive omits `node_modules/` and generated `dist/` files intentionally. Recreate dependencies with `npm install` and output with `npm run build`.
+# PizzaVilla sandbox deployment
+Open this directory in VS Code. Use npm ci and npm run build. Vite alone cannot serve api/pay. Use Vercel for the full test.
+1. In the intended Supabase project run setup.sql once. Enable email auth and set Auth Site URL to https://pizzavilla-sugan-omega.vercel.app
+2. In your existing Vercel project use the Git branch containing these files at its root. Choose Vite, npm run build, dist. Set Production environment variables VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, PAYHERE_MERCHANT_ID, PAYHERE_SECRET (sandbox website merchant secret), SITE_URL (same HTTPS address without trailing slash). Keep secrets server-only. Register the domain in PayHere sandbox. Deploy again.
+3. Register and confirm your account. Copy your verified user UUID from Authentication. Run in SQL Editor after replacing UUID:
+    update auth.users set raw_app_meta_data=coalesce(raw_app_meta_data,'{}'::jsonb)||'{"pizza_role":"admin"}'::jsonb where id='UUID';
+Sign out and back in. Check /admin with both roles. Dashboard is read-only.
+4. Test a standard pizza, enter fictitious checkout details and city, click Test PayHere. Check /orders after callback. Test cancellation too. The preview controls and tracking remain simulated. Never use real card data. Keep prices synchronized in api/pay.js. Review demo privacy copy before inviting users. Supabase stores account and order data and checkout details go to PayHere.
+5. In Google Search Console add the HTTPS URL prefix property. Download its verification HTML file into public unchanged, redeploy and click Verify. Submit sitemap.xml. Inspect home and menu, test HTTP redirect, mobile layout and PageSpeed. Update domain in seo.mjs and src/account.tsx if changed.
+6. Earn relevant links. Publish a portfolio case study linking to the builder. Add a live demo link to GitHub. Share the implementation on LinkedIn. Pitch the case study to your university computing club and internship showcase. Track referring pages and clicks monthly. Avoid restaurant listings for this demo.

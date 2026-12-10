@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pizzavilla-sugan-omega.vercel.app/sitemap.xml
