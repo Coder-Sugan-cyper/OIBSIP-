@@ -6,7 +6,7 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
  if(req.method!=='POST')return res.status(405).end()
  try{
- const e=process.env,m=e.PAYHERE_MERCHANT_ID,s=e.PAYHERE_SECRET,u=e.SITE_URL?.replace(/\/$/,'')
+ const e=process.env,m=e.PAYHERE_MERCHANT_ID?.trim(),s=e.PAYHERE_SECRET?.trim(),u=e.SITE_URL?.trim()?.replace(/\/$/,'')
  if(!m||!s||!u?.startsWith('https://'))return res.status(503).json({error:'Configure PayHere sandbox credentials and SITE_URL in Vercel.'})
  const db=createClient(e.VITE_SUPABASE_URL,e.SUPABASE_SERVICE_ROLE_KEY.trim()),b=typeof req.body==='string'?Object.fromEntries(new URLSearchParams(req.body)):req.body
  if(req.query.notify==='1'){
@@ -35,8 +35,15 @@ export default async function handler(req,res){
  if(stockError)return res.status(503).json({error:'Inventory unavailable. Check the server key and villa_stock table.'})
  const q=quote(b.cart,stock),id='ph_'+randomUUID(),amount=(q.amount/100).toFixed(2)
  if(q.amount!==b.amount)throw Error()
- const {error}=await db.from('villa_sales').insert({...q,id,owner:user.id})
+ const delivery=Object.fromEntries(['first','last','phone','address','city','method'].map(k=>[k,String(b.delivery?.[k]||'').trim()]))
+ if(Object.values(delivery).some(x=>!x||x.length>180)||!['cod','online'].includes(delivery.method)||!/^\+?\d{9,15}$/.test(delivery.phone))return res.status(400).json({error:'Check delivery details and phone number.'})
+ const {error}=await db.from('villa_sales').insert({...q,id,owner:user.id,delivery})
  if(error)throw error
- res.json({merchant_id:m,order_id:id,amount,currency:'LKR',items:'PizzaVilla internship test',first_name:'Test',last_name:'Customer',email:user.email,phone:'0770000000',address:'Demo address',city:'Colombo',country:'Sri Lanka',return_url:u+'/orders',cancel_url:u+'/orders',notify_url:u+'/api/pay?notify=1',hash:md(m+id+amount+'LKR'+md(s))})
+ if(delivery.method==='cod'){
+ const result=await db.rpc('villa_confirm',{oid:id,pid:'cod:'+id})
+ if(result.error)return res.status(409).json({error:'Cash order could not be confirmed. Check My orders and stock.'})
+ return res.json({cod:true,id})
+ }
+ res.json({merchant_id:m,order_id:id,amount,currency:'LKR',items:'PizzaVilla internship test',first_name:delivery.first,last_name:delivery.last,email:user.email,phone:delivery.phone,address:delivery.address,city:delivery.city,country:'Sri Lanka',return_url:u+'/orders',cancel_url:u+'/orders',notify_url:u+'/api/pay?notify=1',hash:md(m+id+amount+'LKR'+md(s))})
  }catch{return res.status(400).json({error:'Check available stock, cart and server settings.'})}
 }
